@@ -70,6 +70,11 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Parse and pretty-print JSON from the model response",
     )
+    chat_p.add_argument(
+        "--show-usage",
+        action="store_true",
+        help="Print token usage (prompt/completion/total) to stderr",
+    )
 
     return parser
 
@@ -118,6 +123,8 @@ def main(argv: list[str] | None = None) -> int:
                     strip_think=args.strip_think,
                 )
                 print(text)
+            if args.show_usage and client.last_usage:
+                print(f"Usage: {json.dumps(client.last_usage)}", file=sys.stderr)
             return 0
 
     except Exception as exc:

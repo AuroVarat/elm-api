@@ -180,6 +180,13 @@ class ELMClient:
         self.timeout = timeout
         self.max_retries = max_retries
         self.base_delay = base_delay
+        self.last_usage: Dict[str, int] = {}
+        self.total_usage: Dict[str, int] = {
+            "prompt_tokens": 0,
+            "completion_tokens": 0,
+            "total_tokens": 0,
+            "requests": 0,
+        }
         self._sdk_client = None
         if use_sdk and HAS_OPENAI_SDK and OpenAI is not None:
             try:
@@ -191,6 +198,27 @@ class ELMClient:
                 )
             except ValueError:
                 self._sdk_client = None
+
+    def _record_usage(self, usage_obj: Any) -> None:
+        if not usage_obj:
+            return
+        if isinstance(usage_obj, dict):
+            pt = int(usage_obj.get("prompt_tokens") or 0)
+            ct = int(usage_obj.get("completion_tokens") or 0)
+            tt = int(usage_obj.get("total_tokens") or (pt + ct))
+        else:
+            pt = int(getattr(usage_obj, "prompt_tokens", 0) or 0)
+            ct = int(getattr(usage_obj, "completion_tokens", 0) or 0)
+            tt = int(getattr(usage_obj, "total_tokens", 0) or (pt + ct))
+        self.last_usage = {
+            "prompt_tokens": pt,
+            "completion_tokens": ct,
+            "total_tokens": tt,
+        }
+        self.total_usage["prompt_tokens"] += pt
+        self.total_usage["completion_tokens"] += ct
+        self.total_usage["total_tokens"] += tt
+        self.total_usage["requests"] += 1
 
     def _require_key(self) -> str:
         return get_api_key(self.api_key)
@@ -241,6 +269,7 @@ class ELMClient:
                     if body_extras:
                         kwargs["extra_body"] = body_extras
                     resp = self._sdk_client.chat.completions.create(**kwargs)
+                    self._record_usage(getattr(resp, "usage", None))
                     text = resp.choices[0].message.content or ""
                 else:
                     payload: Dict[str, Any] = {
@@ -258,6 +287,7 @@ class ELMClient:
                         payload=payload,
                         timeout=self.timeout,
                     )
+                    self._record_usage(resp_json.get("usage"))
                     text = resp_json["choices"][0]["message"].get("content") or ""
 
                 return strip_think_tags(text) if strip_think else text
@@ -309,6 +339,13 @@ class AsyncELMClient:
         self.max_retries = max_retries
         self.base_delay = base_delay
         self.semaphore = asyncio.Semaphore(max_concurrency)
+        self.last_usage: Dict[str, int] = {}
+        self.total_usage: Dict[str, int] = {
+            "prompt_tokens": 0,
+            "completion_tokens": 0,
+            "total_tokens": 0,
+            "requests": 0,
+        }
         self._sdk_client = None
         if use_sdk and HAS_OPENAI_SDK and AsyncOpenAI is not None:
             try:
@@ -320,6 +357,27 @@ class AsyncELMClient:
                 )
             except ValueError:
                 self._sdk_client = None
+
+    def _record_usage(self, usage_obj: Any) -> None:
+        if not usage_obj:
+            return
+        if isinstance(usage_obj, dict):
+            pt = int(usage_obj.get("prompt_tokens") or 0)
+            ct = int(usage_obj.get("completion_tokens") or 0)
+            tt = int(usage_obj.get("total_tokens") or (pt + ct))
+        else:
+            pt = int(getattr(usage_obj, "prompt_tokens", 0) or 0)
+            ct = int(getattr(usage_obj, "completion_tokens", 0) or 0)
+            tt = int(getattr(usage_obj, "total_tokens", 0) or (pt + ct))
+        self.last_usage = {
+            "prompt_tokens": pt,
+            "completion_tokens": ct,
+            "total_tokens": tt,
+        }
+        self.total_usage["prompt_tokens"] += pt
+        self.total_usage["completion_tokens"] += ct
+        self.total_usage["total_tokens"] += tt
+        self.total_usage["requests"] += 1
 
     def _require_key(self) -> str:
         return get_api_key(self.api_key)
@@ -375,6 +433,7 @@ class AsyncELMClient:
                         if body_extras:
                             kwargs["extra_body"] = body_extras
                         resp = await self._sdk_client.chat.completions.create(**kwargs)
+                        self._record_usage(getattr(resp, "usage", None))
                         text = resp.choices[0].message.content or ""
                     else:
                         payload: Dict[str, Any] = {
@@ -393,6 +452,7 @@ class AsyncELMClient:
                             payload,
                             self.timeout,
                         )
+                        self._record_usage(resp_json.get("usage"))
                         text = resp_json["choices"][0]["message"].get("content") or ""
 
                     return strip_think_tags(text) if strip_think else text

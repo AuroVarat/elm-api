@@ -191,3 +191,59 @@ console.log(completion.choices[0].message.content);
 delay = base_delay * (2 ** attempt) + random.uniform(0, 0.5)
 ```
 Use `max_retries = 5`, `base_delay = 1.5`, and an `asyncio.Semaphore(max_concurrency)` (default `8`) for batch workloads.
+
+---
+
+## Tracking Token Usage & Quotas
+
+### 1. Portal Quota & Key Management
+- Log in to [https://elm.edina.ac.uk/elm](https://elm.edina.ac.uk/elm) with your University of Edinburgh MyEd/EASE credentials to create, inspect, or rotate API keys and review your account quota/budget.
+- If you hit quota limits or need higher research allocations, submit a request via EdHelp / Information Services Helpline.
+
+### 2. Per-Request Token Accounting
+Every non-streaming `POST /chat/completions` response includes a `usage` object:
+
+```json
+"usage": {
+  "prompt_tokens": 24,
+  "completion_tokens": 12,
+  "total_tokens": 36
+}
+```
+
+For streaming requests, include `stream_options` so the final SSE chunk reports token counts:
+
+```python
+stream = client.chat.completions.create(
+    model="Qwen/Qwen3.5-397B-A17B-FP8",
+    messages=[{"role": "user", "content": "Hello"}],
+    stream=True,
+    stream_options={"include_usage": True},
+)
+for chunk in stream:
+    if chunk.usage:
+        print("Usage:", chunk.usage)
+```
+
+### 3. Local Cumulative Tracking
+Using `scripts/elm_client.py`, every call updates `client.last_usage` and accumulates into `client.total_usage`:
+
+```python
+from elm_client import ELMClient
+
+client = ELMClient()
+reply = client.chat([{"role": "user", "content": "Hello"}], model="qwen")
+print("Last call:", client.last_usage)
+print("Session total:", client.total_usage)
+```
+
+---
+
+## Key Storage Best Practices
+
+| Environment | Recommended Method | Notes |
+| :--- | :--- | :--- |
+| **Project repo** | `.env` file (listed in `.gitignore`) | Commit a `.env.example` with placeholder `ELM_API_KEY=your-key-here` |
+| **Personal macOS / Linux** | `~/.elm_env` (`chmod 600`) sourced from `~/.zshrc` / `~/.bashrc` | Keeps secrets out of your main shell rc file |
+| **High-security macOS** | macOS Keychain (`security add-generic-password` / `find-generic-password`) | Avoids storing the key in plaintext on disk |
+| **Kubernetes / EIDF / CI** | K8s `Secret` or CI secret injected as `ELM_API_KEY` | Never hardcode in YAML manifests, notebooks, or container images |

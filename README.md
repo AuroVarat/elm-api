@@ -74,7 +74,7 @@ cp -r skills/elm-api .agents/skills/elm-api
 
 ## Quickstart
 
-1. Export your ELM API key (or add `ELM_API_KEY=...` to a local `.env` file):
+1. Generate an API key at [https://elm.edina.ac.uk/elm](https://elm.edina.ac.uk/elm) (University of Edinburgh MyEd/EASE login) and save it in a gitignored `.env` file, `~/.elm_env` (`chmod 600`), or macOS Keychain:
    ```bash
    export ELM_API_KEY="elm-xxxxxxxx-xxxxxxxxxxxxxxxx"
    ```
@@ -85,9 +85,9 @@ cp -r skills/elm-api .agents/skills/elm-api
    python3 skills/elm-api/scripts/elm_cli.py models
    ```
 
-3. Run a test prompt:
+3. Run a test prompt (add `--show-usage` to print token counts):
    ```bash
-   python3 skills/elm-api/scripts/elm_cli.py chat --model qwen "Say hello in one sentence."
+   python3 skills/elm-api/scripts/elm_cli.py chat --model qwen --show-usage "Say hello in one sentence."
    ```
 
 ## License
