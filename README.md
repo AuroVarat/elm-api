@@ -1,4 +1,4 @@
-# elm-skill
+# elm-api
 
 A cross-agent **Agent Skill** for setting up and using the University of Edinburgh **ELM (Edinburgh Language Models)** OpenAI-compatible API (`https://elm.edina.ac.uk/api/v1`).
 
@@ -9,7 +9,7 @@ Compatible with **Claude Code**, **OpenAI Codex**, **Antigravity**, and any tool
 ## Repository Contents
 
 ```text
-elm-skill/
+elm-api/
 ├── README.md
 ├── LICENSE
 └── skills/
@@ -31,7 +31,7 @@ elm-skill/
 If you use the Skills CLI (supports Claude Code, Codex, Cursor, Antigravity, etc.):
 
 ```bash
-npx skills add <your-github-username>/elm-skill
+npx skills add AuroVarat/elm-api
 ```
 
 ### Claude Code
