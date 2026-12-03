@@ -2,12 +2,15 @@
 name: elm-api
 description: >-
   Set up, configure, and call the University of Edinburgh ELM (Edinburgh Language
-  Models) OpenAI-compatible Proxy API (https://elm.edina.ac.uk/api/v1). Use when
-  obtaining or saving an ELM API key, checking GBP spend/quotas via GET /costs,
-  running LinkUp web search via POST /search, discovering hosted models via GET /models,
+  Models) OpenAI-compatible Proxy API (https://elm.edina.ac.uk/api/v1). Supports
+  subcommands: /elm-api usage, /elm-api models, /elm-api doctor, /elm-api setup <tool>,
+  /elm-api search <query>, /elm-api chat <prompt>, /elm-api embed <text>, and
+  /elm-api help. Use when obtaining or saving an ELM API key, checking GBP spend/quotas
+  via GET /costs, running LinkUp web search via POST /search, discovering hosted models,
   sending chat/responses/decisions/embeddings/audio/image requests, configuring Codex,
   Noteable, VS Code, IntelliJ/PyCharm, OpenCode, Pi, or OpenAI SDKs to use ELM,
   toggling reasoning_effort (none/minimal/high), or handling 429 rate limits.
+argument-hint: "[usage|models|doctor|setup <tool>|search <query>|chat <prompt>|embed <text>|help]"
 license: MIT
 compatibility: >-
   Works with Python 3.9+ (zero external dependencies via urllib fallback; optional
@@ -16,11 +19,29 @@ compatibility: >-
 
 # Edinburgh Language Models (ELM) API Skill
 
-Use this skill whenever setting up or integrating the **ELM (Edinburgh Language Models)** Proxy API (`https://elm.edina.ac.uk/api/v1`), hosted by EDINA at the University of Edinburgh.
+Use this skill whenever setting up, querying, or integrating the **ELM (Edinburgh Language Models)** Proxy API (`https://elm.edina.ac.uk/api/v1`), hosted by EDINA at the University of Edinburgh.
 
 - **Base URL:** `https://elm.edina.ac.uk/api/v1`
 - **Swagger UI:** `https://elm.edina.ac.uk/swagger-ui/index.html`
 - **Official Docs:** `https://elm.edina.ac.uk/elm/help/proxy-api`
+
+## Command Router (`/elm-api <subcommand>`)
+
+When invoked with a subcommand (e.g. `/elm-api usage` or `/elm-api setup codex`), execute the matching action directly rather than dumping general docs:
+
+| Subcommand | Action to Execute |
+| :--- | :--- |
+| `usage` \| `costs` | Run `python3 scripts/elm_cli.py usage` and report GBP spend, budget limit, remaining balance, and `asOf` sync timestamp. |
+| `models` | Run `python3 scripts/elm_cli.py models` and present enabled models grouped by University-hosted vs. OpenAI-hosted. |
+| `doctor` | Run `python3 scripts/elm_cli.py doctor` to verify API key detection, `/costs`, and `/models`; if a check fails, guide the fix. |
+| `setup key` | Guide obtaining a key at `https://elm.edina.ac.uk/elm` and saving it safely (`.env`, `chmod 600 ~/.elm_env`, macOS Keychain, or K8s/CI). |
+| `setup <tool>` | Read [references/tools-and-ides.md](./references/tools-and-ides.md) and configure `<tool>` (`codex`, `chatgpt-desktop`, `vscode`, `intellij`, `pycharm`, `noteable`, `opencode`, `pi`, or `openai`). |
+| `search <query>` | Run `python3 scripts/elm_cli.py search "<query>"` (add `--depth deep` if user asks for deep search) and return the sourced answer + links. |
+| `chat <prompt>` | Run `python3 scripts/elm_cli.py chat --show-usage "<prompt>"` (pass `--model`, `--reasoning`, or `--json` if requested). |
+| `embed <text>` | Run `python3 scripts/elm_cli.py embed "<text>"` (default `Snowflake/snowflake-arctic-embed-l-v2.0`). |
+| `help` *(or no args)* | Display this subcommand table and ask which action the user wants to run. |
+
+*(Resolve `scripts/elm_cli.py` relative to this skill's directory.)*
 
 ## 1. Getting & Saving Your ELM API Key
 

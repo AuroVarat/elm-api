@@ -40,7 +40,18 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
 
     sub.add_parser("health", help="Check GET /health on the ELM gateway")
-    sub.add_parser("costs", help="Check API key GBP spend and limit via GET /costs")
+    costs_p = sub.add_parser(
+        "costs",
+        aliases=["usage"],
+        help="Check API key GBP spend and limit via GET /costs",
+    )
+    costs_p.add_argument("--json", action="store_true", help="Print raw JSON response")
+
+    doctor_p = sub.add_parser(
+        "doctor",
+        help="Run full ELM setup diagnostic (key detection, /costs, /models)",
+    )
+    doctor_p.add_argument("--json", action="store_true", help="Print diagnostic output as JSON")
 
     models_p = sub.add_parser("models", help="List available models via GET /models")
     models_p.add_argument("--json", action="store_true", help="Output model IDs as JSON")
@@ -119,10 +130,63 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(result, indent=2))
             return 0
 
-        if args.command == "costs":
+        if args.command in ("costs", "usage"):
             result = client.costs()
-            print(json.dumps(result, indent=2))
+            if args.json:
+                print(json.dumps(result, indent=2))
+            else:
+                usage = float(result.get("usage", 0.0))
+                limit = float(result.get("limit", 0.0))
+                currency = result.get("currency", "GBP")
+                as_of = result.get("asOf", "unknown")
+                pct = (usage / limit * 100.0) if limit > 0 else 0.0
+                remaining = max(0.0, limit - usage)
+                print(f"Spend:     {usage:.4f} / {limit:.2f} {currency} ({pct:.1f}% used)")
+                print(f"Remaining: {remaining:.4f} {currency}")
+                print(f"As of:     {as_of}")
             return 0
+
+        if args.command == "doctor":
+            report: dict[str, object] = {"base_url": client.base_url, "checks": {}}
+            checks: dict[str, object] = report["checks"]  # type: ignore[assignment]
+            ok = True
+
+            try:
+                key = client._require_key()
+                masked = f"{key[:8]}...{key[-4:]}" if len(key) > 12 else "***"
+                checks["api_key"] = {"ok": True, "key": masked}
+            except Exception as exc:
+                checks["api_key"] = {"ok": False, "error": str(exc)}
+                ok = False
+
+            if ok:
+                try:
+                    costs_res = client.costs()
+                    checks["costs"] = {"ok": True, "data": costs_res}
+                except Exception as exc:
+                    checks["costs"] = {"ok": False, "error": str(exc)}
+                    ok = False
+
+                try:
+                    model_ids = client.list_models()
+                    checks["models"] = {
+                        "ok": True,
+                        "count": len(model_ids),
+                        "sample": model_ids[:8],
+                    }
+                except Exception as exc:
+                    checks["models"] = {"ok": False, "error": str(exc)}
+                    ok = False
+
+            report["ok"] = ok
+            if args.json:
+                print(json.dumps(report, indent=2))
+            else:
+                print(f"ELM Base URL: {client.base_url}")
+                for name, res in checks.items():
+                    status = "OK" if res.get("ok") else "FAIL"  # type: ignore[union-attr]
+                    print(f"[{status}] {name}: {json.dumps(res)}")
+            return 0 if ok else 1
 
         if args.command == "models":
             models = client.list_models()

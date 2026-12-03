@@ -73,6 +73,24 @@ cp -r skills/elm-api .agents/skills/elm-api
 
 ---
 
+## Slash Commands (Claude Code, Codex, Antigravity)
+
+Once installed, you can invoke the skill directly with subcommands:
+
+| Command | Description |
+| :--- | :--- |
+| `/elm-api usage` | Check your API key's GBP spend, budget limit, and remaining balance (`GET /costs`) |
+| `/elm-api models` | List all University-hosted and OpenAI models enabled for your key (`GET /models`) |
+| `/elm-api doctor` | Run a full diagnostic check (API key detection, `/costs`, `/models`) |
+| `/elm-api setup key` | Guide getting an ELM key and saving it safely (`.env`, `~/.elm_env`, macOS Keychain, CI/K8s) |
+| `/elm-api setup <tool>` | Configure `codex`, `chatgpt-desktop`, `vscode`, `intellij`, `pycharm`, `noteable`, `opencode`, `pi`, or `openai` |
+| `/elm-api search <query>` | Run ELM LinkUp web search (`standard` or `deep`) with sourced links |
+| `/elm-api chat <prompt>` | Send a prompt to an ELM model and display token usage |
+| `/elm-api embed <text>` | Generate embeddings via `POST /embeddings` |
+| `/elm-api help` | List all available commands |
+
+---
+
 ## Quickstart
 
 1. Generate an API key at [https://elm.edina.ac.uk/elm](https://elm.edina.ac.uk/elm) (University of Edinburgh MyEd/EASE login) and save it in a gitignored `.env` file, `~/.elm_env` (`chmod 600`), or macOS Keychain:
