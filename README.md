@@ -16,11 +16,12 @@ elm-api/
     └── elm-api/
         ├── SKILL.md                   # Core skill instructions & workflows
         ├── references/
-        │   ├── api-reference.md       # Full REST API, streaming, reasoning, & error reference
-        │   └── models.md              # Hosted models, context windows, & live discovery
+        │   ├── api-reference.md       # Full Proxy API reference (/chat, /responses, /decisions, /search, /costs, etc.)
+        │   ├── models.md              # University-hosted vLLM, embeddings, safety, & OpenAI models
+        │   └── tools-and-ides.md      # Official setup for Codex, ChatGPT Desktop, VS Code, IntelliJ, Noteable, OpenCode, Pi
         └── scripts/
-            ├── elm_client.py          # Reusable sync/async Python client (OpenAI SDK + urllib fallback)
-            └── elm_cli.py             # Zero-dependency CLI for health checks, listing models, & chat
+            ├── elm_client.py          # Reusable sync/async client (chat, costs, search, embeddings, OpenAI SDK + urllib fallback)
+            └── elm_cli.py             # Zero-dependency CLI (health, costs, models, chat, search, embed)
 ```
 
 ---
@@ -79,15 +80,16 @@ cp -r skills/elm-api .agents/skills/elm-api
    export ELM_API_KEY="elm-xxxxxxxx-xxxxxxxxxxxxxxxx"
    ```
 
-2. Verify connectivity and list models enabled for your key (requires only Python 3.9+ standard library):
+2. Check your API key GBP spend/limit and list models enabled for your key (requires only Python 3.9+ standard library):
    ```bash
-   python3 skills/elm-api/scripts/elm_cli.py health
+   python3 skills/elm-api/scripts/elm_cli.py costs
    python3 skills/elm-api/scripts/elm_cli.py models
    ```
 
-3. Run a test prompt (add `--show-usage` to print token counts):
+3. Run a test prompt or ELM LinkUp web search:
    ```bash
    python3 skills/elm-api/scripts/elm_cli.py chat --model qwen --show-usage "Say hello in one sentence."
+   python3 skills/elm-api/scripts/elm_cli.py search "Latest developments in offshore wind energy in Scotland"
    ```
 
 ## License

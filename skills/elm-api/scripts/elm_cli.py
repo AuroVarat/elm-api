@@ -40,9 +40,39 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
 
     sub.add_parser("health", help="Check GET /health on the ELM gateway")
+    sub.add_parser("costs", help="Check API key GBP spend and limit via GET /costs")
 
     models_p = sub.add_parser("models", help="List available models via GET /models")
     models_p.add_argument("--json", action="store_true", help="Output model IDs as JSON")
+
+    search_p = sub.add_parser("search", help="Run web search via POST /search (LinkUp)")
+    search_p.add_argument("query", help="Search query string")
+    search_p.add_argument(
+        "--depth",
+        choices=["standard", "deep"],
+        default="standard",
+        help="Search depth: standard (£0.00435) or deep (£0.0435)",
+    )
+    search_p.add_argument(
+        "--output-type",
+        default="sourcedAnswer",
+        help="LinkUp outputType (default: sourcedAnswer)",
+    )
+    search_p.add_argument(
+        "--max-results",
+        type=int,
+        default=5,
+        help="Maximum number of search results (default: 5)",
+    )
+    search_p.add_argument("--json", action="store_true", help="Print raw JSON response")
+
+    embed_p = sub.add_parser("embed", help="Generate vector embeddings via POST /embeddings")
+    embed_p.add_argument("text", help="Input text to embed")
+    embed_p.add_argument(
+        "--model",
+        default="Snowflake/snowflake-arctic-embed-l-v2.0",
+        help="Embedding model ID (default: Snowflake/snowflake-arctic-embed-l-v2.0)",
+    )
 
     chat_p = sub.add_parser("chat", help="Send a chat completion prompt")
     chat_p.add_argument("prompt", help="User prompt text")
@@ -56,7 +86,7 @@ def build_parser() -> argparse.ArgumentParser:
     chat_p.add_argument("--max-tokens", type=int, default=None, help="Max completion tokens")
     chat_p.add_argument(
         "--reasoning",
-        choices=["none", "high"],
+        choices=["none", "minimal", "high"],
         default=None,
         help="Optional reasoning_effort for supported models (Qwen/Mistral)",
     )
@@ -89,6 +119,11 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(result, indent=2))
             return 0
 
+        if args.command == "costs":
+            result = client.costs()
+            print(json.dumps(result, indent=2))
+            return 0
+
         if args.command == "models":
             models = client.list_models()
             if args.json:
@@ -96,6 +131,29 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 for model_id in models:
                     print(model_id)
+            return 0
+
+        if args.command == "search":
+            result = client.search(
+                query=args.query,
+                depth=args.depth,
+                output_type=args.output_type,
+                max_results=args.max_results,
+            )
+            if args.json or "answer" not in result:
+                print(json.dumps(result, indent=2))
+            else:
+                print(result["answer"])
+                sources = result.get("sources") or []
+                if sources:
+                    print("\nSources:")
+                    for src in sources:
+                        print(f"- {src.get('name', 'source')}: {src.get('url', '')}")
+            return 0
+
+        if args.command == "embed":
+            vectors = client.embeddings(args.text, model=args.model)
+            print(json.dumps({"dimensions": len(vectors[0]) if vectors else 0, "embedding": vectors[0] if vectors else []}))
             return 0
 
         if args.command == "chat":

@@ -240,6 +240,58 @@ class ELMClient:
         )
         return [m["id"] for m in data.get("data", [])]
 
+    def costs(self) -> Dict[str, Any]:
+        """Queries GET /costs and returns current GBP spend, limit, currency, and asOf timestamp."""
+        return _urllib_request(
+            f"{self.base_url}/costs",
+            method="GET",
+            api_key=self._require_key(),
+            timeout=30.0,
+        )
+
+    def search(
+        self,
+        query: str,
+        depth: str = "standard",
+        output_type: str = "sourcedAnswer",
+        max_results: Optional[int] = 5,
+        extra_fields: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        """Queries POST /search (ELM LinkUp web search proxy)."""
+        payload: Dict[str, Any] = {
+            "q": query,
+            "depth": depth,
+            "outputType": output_type,
+        }
+        if max_results is not None:
+            payload["maxResults"] = max_results
+        if extra_fields:
+            payload.update(extra_fields)
+        return _urllib_request(
+            f"{self.base_url}/search",
+            method="POST",
+            api_key=self._require_key(),
+            payload=payload,
+            timeout=self.timeout,
+        )
+
+    def embeddings(
+        self,
+        inputs: str | Sequence[str],
+        model: str = "Snowflake/snowflake-arctic-embed-l-v2.0",
+    ) -> List[List[float]]:
+        """Queries POST /embeddings and returns a list of embedding vectors."""
+        payload = {"model": model, "input": inputs if isinstance(inputs, str) else list(inputs)}
+        resp = _urllib_request(
+            f"{self.base_url}/embeddings",
+            method="POST",
+            api_key=self._require_key(),
+            payload=payload,
+            timeout=self.timeout,
+        )
+        self._record_usage(resp.get("usage"))
+        return [item["embedding"] for item in resp.get("data", [])]
+
     def chat(
         self,
         messages: Sequence[Dict[str, str]],
@@ -402,6 +454,64 @@ class AsyncELMClient:
             60.0,
         )
         return [m["id"] for m in data.get("data", [])]
+
+    async def costs(self) -> Dict[str, Any]:
+        """Queries GET /costs and returns current GBP spend, limit, currency, and asOf timestamp."""
+        return await asyncio.to_thread(
+            _urllib_request,
+            f"{self.base_url}/costs",
+            "GET",
+            self._require_key(),
+            None,
+            30.0,
+        )
+
+    async def search(
+        self,
+        query: str,
+        depth: str = "standard",
+        output_type: str = "sourcedAnswer",
+        max_results: Optional[int] = 5,
+        extra_fields: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        """Queries POST /search (ELM LinkUp web search proxy)."""
+        payload: Dict[str, Any] = {
+            "q": query,
+            "depth": depth,
+            "outputType": output_type,
+        }
+        if max_results is not None:
+            payload["maxResults"] = max_results
+        if extra_fields:
+            payload.update(extra_fields)
+        async with self.semaphore:
+            return await asyncio.to_thread(
+                _urllib_request,
+                f"{self.base_url}/search",
+                "POST",
+                self._require_key(),
+                payload,
+                self.timeout,
+            )
+
+    async def embeddings(
+        self,
+        inputs: str | Sequence[str],
+        model: str = "Snowflake/snowflake-arctic-embed-l-v2.0",
+    ) -> List[List[float]]:
+        """Queries POST /embeddings and returns a list of embedding vectors."""
+        payload = {"model": model, "input": inputs if isinstance(inputs, str) else list(inputs)}
+        async with self.semaphore:
+            resp = await asyncio.to_thread(
+                _urllib_request,
+                f"{self.base_url}/embeddings",
+                "POST",
+                self._require_key(),
+                payload,
+                self.timeout,
+            )
+        self._record_usage(resp.get("usage"))
+        return [item["embedding"] for item in resp.get("data", [])]
 
     async def chat(
         self,
